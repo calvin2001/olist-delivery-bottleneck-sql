@@ -1,0 +1,4 @@
+child_table,total_child_rows,orders_with_child_rows,orders_with_multiple_rows,pct_orders_with_multiple_rows,max_rows_per_order
+order_items,112650,98666,9803,9.94,21
+order_payments,103886,99440,2961,2.98,29
+order_reviews,99224,98673,547,0.55,3

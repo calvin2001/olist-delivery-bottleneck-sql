@@ -359,7 +359,10 @@ def plot_delay_vs_review(plt) -> str | None:
     if df is None or df.empty:
         return None
     order = ["early_4p", "early_1_3", "on_time", "late_1_2", "late_3_7", "late_8p"]
-    labels = ["≤ -4d", "-3 to -1d", "On time", "1-2d late", "3-7d late", "≥ 8d late"]
+    # "on_time" bucket = delivered exactly on the promised calendar date (0 days
+    # early/late); label it as the due date rather than "On time" so it is not
+    # confused with the early buckets.
+    labels = ["≤ -4d", "-3 to -1d", "0d (due date)", "1-2d late", "3-7d late", "≥ 8d late"]
     df = df.set_index("delay_bucket").reindex(order).reset_index()
     df["label"] = labels
     colors = [SLATE, SLATE, NAVY, GOLD, CORAL, "#8E2A1B"]
@@ -409,15 +412,22 @@ def plot_delay_vs_review(plt) -> str | None:
         )
 
     ax2 = ax.twinx()
+    # White outline (path effect + marker edge) keeps the navy line and markers
+    # visible where they cross the dark navy "0d" bar.
+    import matplotlib.patheffects as pe
+
     ax2.plot(
         x,
         df["pct_1_star"].astype(float),
         color=NAVY,
         marker="o",
         linewidth=1.8,
-        markersize=5,
-        zorder=4,
+        markersize=5.5,
+        markeredgecolor="white",
+        markeredgewidth=1.3,
+        zorder=5,
         label="% 1-star (right)",
+        path_effects=[pe.Stroke(linewidth=3.6, foreground="white"), pe.Normal()],
     )
     ax2.set_ylabel("% of reviewed orders rated 1 star")
     ax2.set_ylim(0, max(10.0, float(df["pct_1_star"].max()) * 1.25))
@@ -469,9 +479,8 @@ def plot_rolling_late_rate(plt) -> str | None:
         zorder=1,
     )
     rolling = df["rolling_7d_late_rate_pct"].astype(float).copy()
-    # The first 6 days have an incomplete 7-day window; hide them on the line.
-    if len(rolling) > 6:
-        rolling.iloc[:6] = float("nan")
+    # The SQL already leaves the rate NULL for incomplete 7-day windows
+    # (< 7 calendar days or < 30 orders), so NaN rows simply become gaps.
     ax.plot(
         dates,
         rolling,
@@ -481,11 +490,13 @@ def plot_rolling_late_rate(plt) -> str | None:
         zorder=4,
     )
     ax.set_ylabel("7-day rolling late rate (%)")
-    ax2.set_ylabel("Daily orders delivered-cohort (count)")
+    ax2.set_ylabel("Daily orders (purchase-date cohort)")
     max_rate = float(df["rolling_7d_late_rate_pct"].max())
     max_orders = float(df["daily_orders"].max())
     ax.set_ylim(0, max_rate * 1.28 if max_rate > 0 else 1)
-    ax2.set_ylim(0, max_orders * 1.28 if max_orders > 0 else 1)
+    # Keep the volume bars in the lower ~55% of the plot so the rolling-rate
+    # line and its callout sit in clear space above them.
+    ax2.set_ylim(0, max_orders * 1.9 if max_orders > 0 else 1)
     ax.set_zorder(ax2.get_zorder() + 1)
     ax.patch.set_visible(False)
     ax.grid(axis="y")
@@ -500,16 +511,20 @@ def plot_rolling_late_rate(plt) -> str | None:
     peak_orders = float(df.loc[peak_idx, "daily_orders"])
     peak_rate = float(df.loc[peak_idx, "rolling_7d_late_rate_pct"])
     ax.axvline(peak_date, color=GOLD, linestyle="--", linewidth=1.4, zorder=2)
+    # Callout box in the empty upper-left area, arrow pointing at the peak.
     ax.annotate(
         f"Peak day: {peak_date.date()} · {peak_orders:,.0f} orders\n"
-        f"7d late rate: {peak_rate:.1f}%",
+        f"7d late rate on that day: {peak_rate:.1f}%",
         xy=(peak_date, peak_rate),
-        xytext=(12, -42),
-        textcoords="offset points",
+        xytext=(peak_date - pd.Timedelta(days=310), max_rate * 0.97),
+        textcoords="data",
+        ha="left",
+        va="top",
         fontsize=9,
         color=NAVY,
-        arrowprops=dict(arrowstyle="->", color=GOLD, lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=GRID, alpha=0.9),
+        arrowprops=dict(arrowstyle="->", color=GOLD, lw=1.3,
+                        connectionstyle="arc3,rad=-0.15"),
+        bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=GRID, alpha=0.95),
     )
 
     ax.set_title("Peak-season stress: daily volume vs. 7-day rolling late rate")
@@ -517,7 +532,7 @@ def plot_rolling_late_rate(plt) -> str | None:
     handles2, lbls2 = ax2.get_legend_handles_labels()
     ax.legend(
         handles + handles2, lbls + lbls2,
-        loc="upper left", frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.92,
+        loc="upper right", frameon=True, facecolor="white", edgecolor=GRID, framealpha=0.92,
     )
     fig.autofmt_xdate(rotation=30)
     fig.text(

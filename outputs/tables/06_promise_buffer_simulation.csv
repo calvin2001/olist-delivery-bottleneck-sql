@@ -1,0 +1,8 @@
+policy_family,buffer_days,n_test_orders,n_late_baseline,n_late_sim,simulated_late_rate_pct,late_order_reduction_pct,n_orders_buffered,pct_orders_buffered,avg_promised_days_added,late_rate_index_vs_baseline
+baseline,0,72919,5739,5739,7.87,0.0,0,0.0,0.0,1.0
+blanket,1,72919,5739,5012,6.87,12.67,72919,100.0,1.0,0.873
+blanket,2,72919,5739,4539,6.22,20.91,72919,100.0,2.0,0.791
+blanket,3,72919,5739,4099,5.62,28.58,72919,100.0,3.0,0.714
+targeted_high_late_lanes,1,72919,5739,5647,7.74,1.6,7332,10.05,0.101,0.984
+targeted_high_late_lanes,2,72919,5739,5586,7.66,2.67,7332,10.05,0.201,0.973
+targeted_high_late_lanes,3,72919,5739,5520,7.57,3.82,7332,10.05,0.302,0.962

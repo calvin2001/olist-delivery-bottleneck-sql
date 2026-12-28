@@ -1,0 +1,4 @@
+driver_class,n_late_orders,share_of_late_orders_pct,avg_late_days,avg_seller_attributed_days,avg_carrier_attributed_days
+carrier_transit_only,4994,76.72,11.62,0.01,11.6
+both_shared,772,11.86,12.88,3.99,8.89
+seller_handoff_only,743,11.41,7.58,7.56,0.02

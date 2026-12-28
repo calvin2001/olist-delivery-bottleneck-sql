@@ -1,0 +1,5 @@
+train_lane_quartile,n_lanes,train_orders,min_train_late_rate_pct,avg_train_late_rate_pct,max_train_late_rate_pct,top_lanes_quartile_1
+1,17,2327,4.44,8.69,27.14,"SP -> AL (27.1%), MG -> PE (13.2%), MG -> BA (10.9%), MG -> CE (10.0%), SP -> PE (8.7%), SP -> SE (8.6%), SP -> RN (8.4%), SP -> PB (7.5%), PR -> BA (7.3%), SP -> SC (7.2%), MG -> ES (7.0%), PR -> SC (6.6%), PR -> ES (6.1%), RJ -> RJ (5.5%), SP -> BA (4.7%), MG -> SC (4.4%), SP -> PI (4.4%)"
+2,16,6236,3.29,3.66,4.43,
+3,16,11007,1.59,2.28,3.27,
+4,16,1279,0.0,0.2,1.32,

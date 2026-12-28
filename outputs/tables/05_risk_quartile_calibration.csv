@@ -1,0 +1,5 @@
+risk_quartile,n_sellers,prior_orders_in_cohort,avg_prior_late_rate_pct,min_prior_late_rate_pct,max_prior_late_rate_pct,test_orders,test_late_orders,realized_test_late_rate_pct,lift_vs_test_baseline
+1,60,3231,8.01,4.76,28.13,6177,614,9.94,1.25
+2,60,5371,3.87,3.19,4.76,9787,825,8.43,1.06
+3,60,6187,2.12,0.5,3.16,10623,818,7.7,0.97
+4,60,2157,0.0,0.0,0.0,4727,316,6.69,0.84

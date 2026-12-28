@@ -1,0 +1,13 @@
+promise_outcome,stage,n_orders,mean_days,p50_days,p90_days,p95_days
+on_time,approval_lag,88573,0.395,0.014,1.373,1.863
+on_time,seller_handling,88573,2.652,1.792,5.743,7.434
+on_time,carrier_transit,88573,8.004,6.956,15.286,19.127
+on_time,total_actual,88573,11.05,9.86,19.787,23.075
+on_time,promised,88573,23.825,23.273,34.402,38.575
+on_time,delay,88573,-12.775,-12.252,-4.244,-2.07
+late,approval_lag,6509,0.501,0.017,1.565,2.194
+late,seller_handling,6509,5.574,3.067,13.994,20.251
+late,carrier_transit,6509,27.875,26.198,44.747,53.896
+late,total_actual,6509,33.95,31.255,49.919,58.953
+late,promised,6509,22.643,22.486,31.57,34.509
+late,delay,6509,11.307,7.537,22.878,31.82

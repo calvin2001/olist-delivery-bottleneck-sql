@@ -1,12 +1,12 @@
 # Olist 배송 병목 분석 — 실행 가이드 (한국어)
 
 이 저장소는 Olist(브라질 이커머스) 공개 데이터로 **배송 지연 병목·리뷰/매출 영향·셀러 리스크·SLA 버퍼 정책**을 분석하는 SQL + Python 포트폴리오 프로젝트입니다.
-English portfolio README는 [`README.md`](README.md)에 있으며, 결과 숫자는 **모두 `TBD` 자리표시자**로 비워 두었습니다. 실제 Kaggle 데이터로 파이프라인을 돌린 뒤 이 가이드의 3단계대로 채우면 됩니다.
+English portfolio README는 [`README.md`](README.md)에 있으며, **실제 Kaggle Olist 데이터(9개 CSV, 주문 99,441건)로 파이프라인을 돌린 검증 결과가 채워져 있습니다**(실행일 2026-12-28, `TBD` 자리표시자 0개). 이 문서는 같은 결과를 다시 재현하거나 데이터를 바꿔 다시 돌릴 때 쓰는 설치·실행 가이드입니다.
 
 ```
 1단계  Kaggle에서 CSV 9개 다운로드 → data/raw/ 에 넣기
 2단계  pip install -r requirements.txt → python run_pipeline.py
-3단계  outputs/ 결과 확인 → README.md 의 TBD 채우기 → GitHub push
+3단계  outputs/ 결과 확인 → README.md 의 숫자 검증(이미 채워져 있음) → GitHub push
 ```
 
 ---
@@ -89,9 +89,9 @@ CSV가 없으면 DB를 건드리기 전에 어떤 파일이 빠졌는지 목록�
 
 ---
 
-## 3단계 — README의 `TBD` 채우기
+## 3단계 — README.md 숫자 검증 (필요할 때만 다시 채우기)
 
-`README.md`의 **4. Results** 표는 모두 `TBD`로 되어 있습니다. 각 표 아래("Source:")에 적힌 CSV를 열어 값만 옮겨 적고 `TBD`를 지우면 됩니다. 표끼리 같은 계산이니 헤더 이름만 보고 복사하면 됩니다.
+`README.md`의 **4. Results** 표는 실제 Kaggle 데이터 실행 결과로 이미 채워져 있습니다. 이 표는 나중에 데이터를 바꿔 다시 돌렸을 때 `outputs/tables/`의 CSV와 `README.md`를 대조하기 위한 매핑입니다. 각 표 아래("Source:")에 적힌 CSV를 열어 값만 옮겨 적으면 됩니다. 표끼리 같은 계산이니 헤더 이름만 보고 복사하면 됩니다.
 
 | README 절 | 채울 파일 (`outputs/tables/`) | 읽는 방법 |
 |---|---|---|
@@ -105,6 +105,8 @@ CSV가 없으면 DB를 건드리기 전에 어떤 파일이 빠졌는지 목록�
 
 - 4.1의 "Grain check"는 `00_dq_view_grain_check.csv`의 `grain_ok` 열이 모든 행에서 `true`인지 확인하면 됩니다.
 - 모든 숫자는 **CSV에 적힌 그대로** 옮기고, 반올림·추정·기억으로 고치지 않습니다.
+- 실제 데이터에서는 `02_late_order_root_cause_mix.csv`에 `same_day_boundary` 행이 **없습니다**(0건). 예정일이 자정 타임스탬프라 달력상 지연 주문은 모두 1일 이상 늦기 때문에 이 분류가 나오지 않습니다.
+- Q4의 `rolling_7d_late_rate_pct`는 7일 창이 완전하고 주문이 30건 이상일 때만 값이 있습니다(초기 1건 시절의 100% 같은 왜곡 방지). `wow_comparable=false`인 주는 WoW 증감이 비어 있습니다.
 - 다 채웠다면 `README.md`에서 `TBD` 검색으로 남은 자리표시자가 없는지 확인하세요.
 
 ```bash
@@ -113,26 +115,19 @@ grep -n "TBD" README.md    # 결과 없음 → 완료
 
 ---
 
-## 4단계 — GitHub에 올리기
+## 4단계 — GitHub에 올리기 (업데이트)
 
-이 작업 단계에서는 저장소를 만들거나 push하지 않았습니다. 아래는 직접 실행하는 명령입니다. (GitHub CLI `gh`가 연결되어 있다면 `gh repo create`를 써도 됩니다.)
+저장소는 이미 GitHub `calvin2001/olist-delivery-bottleneck-sql` (`main`)에 올라가 있습니다. 파이프라인·SQL·README를 수정한 뒤에는 아래처럼 결과물만 다시 커밋·푸시하면 됩니다.
 
 ```bash
 cd olist-delivery-bottleneck-sql
-
-git init
-git add .
 git status                     # data/raw/*.csv, data/*.duckdb 가 안 보이는지 확인!
-git commit -m "Add Olist delivery bottleneck SQL analysis with DuckDB pipeline and charts"
-
-# gh 사용 시 (공개 포트폴리오 저장소)
-gh repo create olist-delivery-bottleneck-sql --public --source=. --remote=origin --push
-
-# 또는 수동
-git branch -M main
-git remote add origin https://github.com/<계정>/olist-delivery-bottleneck-sql.git
-git push -u origin main
+git add outputs/tables outputs/figures README.md README.ko.md sql run_pipeline.py
+git commit -m "feat: re-run pipeline on real Olist dataset"
+git push origin main
 ```
+
+처음부터 새 저장소로 만들 때는 예전 방식 그대로 `git init` → `gh repo create ... --source=. --remote=origin --push`를 써도 됩니다.
 
 **커밋해도 되는 것 / 안 되는 것**
 
@@ -176,6 +171,9 @@ push 후 GitHub 저장소 페이지에서 `README.md`의 차트 3장이 정상 �
 | 차트 한글이 깨짐 | 차트 라벨은 전부 영문이라 문제 없음. 직접 한글 라벨을 추가할 때만 한글 폰트 설치 필요 |
 | 실행 후 `data/raw/.gitkeep`, `outputs/*/.gitkeep`가 사라진 것처럼 보임 | 삭제된 것이 아님. 결과 파일과 함께 그대로 있음 |
 | Windows에서 `--data-dir` 경로 오류 | 경로를 따옴표로 감싸기: `python run_pipeline.py --data-dir "C:\Users\...\olist"` |
+| `04_daily_rolling_sla.csv`의 `rolling_7d_late_rate_pct`가 비어 있다 | 의도된 가드입니다. 7일 창이 7일을 다 채우지 못하거나 창 안 주문이 30건 미만이면 NULL로 둡니다. |
+| `04_weekly_sla_wow.csv`의 WoW 열이 비어 있다 | `wow_comparable=false`인 주(앞뒤 주가 온전한 7일 주간이 아니거나 직전 주가 100건 미만)는 증감을 주지 않습니다. |
+| `02_late_order_root_cause_mix.csv`에 `same_day_boundary` 행이 없다 | 실제 데이터에서 0건이라 행 자체가 없습니다(부록 3단계 참고). |
 
 ---
 
@@ -184,7 +182,7 @@ push 후 GitHub 저장소 페이지에서 `README.md`의 차트 3장이 정상 �
 - [ ] Kaggle CSV 9개를 `data/raw/`에 넣고 `python run_pipeline.py`가 오류 없이 끝났다
 - [ ] `outputs/tables/`에 CSV 22개, `outputs/figures/`에 PNG 3개가 생겼다
 - [ ] `00_dq_view_grain_check.csv`의 `grain_ok`가 전부 `true`다
-- [ ] `README.md`의 `TBD`를 모두 실제 결과로 바꿨다 (`grep TBD README.md` 결과 없음)
+- [ ] `README.md`의 결과 숫자를 `outputs/tables/` CSV와 대조했다 (`grep TBD README.md` 결과 없음)
 - [ ] 차트 3장이 `README.md`에서 정상 표시된다
 - [ ] `git status`에 `data/raw/*.csv`와 `*.duckdb`가 없다
 - [ ] GitHub에 push했다

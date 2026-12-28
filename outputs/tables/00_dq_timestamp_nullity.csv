@@ -1,0 +1,7 @@
+column_name,total_rows,null_rows,null_rate_pct
+olist_orders.order_purchase_timestamp,99441,0,0.0
+olist_orders.order_approved_at,99441,160,0.161
+olist_orders.order_delivered_carrier_date,99441,1783,1.793
+olist_orders.order_delivered_customer_date,99441,2965,2.982
+olist_orders.order_estimated_delivery_date,99441,0,0.0
+olist_order_items.shipping_limit_date,112650,0,0.0

@@ -9,7 +9,10 @@
 --       7-day rolling late rate (volume-weighted: SUM(late)/SUM(orders) over
 --       ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) and 7-day rolling order count.
 --       A calendar date spine fills days with zero orders so the 7-day frame is
---       literally 7 calendar days.
+--       literally 7 calendar days.  The rolling rate is NULL unless the window
+--       is a full 7 calendar days AND carries >= 30 orders (real-data guard:
+--       the first Olist days hold a single order, which would otherwise read
+--       as a 100% late rate and distort every chart / max()).
 --   * 04_weekly_sla_wow.csv : weekly aggregate with WoW order growth and
 --       WoW late-rate delta (percentage points) via LAG().
 --   * 04_monthly_sla_mom.csv : monthly aggregate with MoM deltas via LAG().
@@ -55,7 +58,15 @@ SELECT
     ROUND(100.0 * daily_late_orders / NULLIF(daily_orders, 0), 2) AS daily_late_rate_pct,
     SUM(daily_orders) OVER w AS rolling_7d_orders,
     SUM(daily_late_orders) OVER w AS rolling_7d_late_orders,
-    ROUND(100.0 * SUM(daily_late_orders) OVER w / NULLIF(SUM(daily_orders) OVER w, 0), 2) AS rolling_7d_late_rate_pct,
+    (COUNT(*) OVER w = 7) AS rolling_7d_full_window,
+    -- Minimum-volume guard (real-data fix): a 7-day late rate is only reported
+    -- when the window covers 7 full calendar days AND at least 30 orders.
+    -- Early Olist days can have 1 order (1 late -> a meaningless 100%), which
+    -- would otherwise dominate every chart / max() over the table.
+    CASE
+        WHEN COUNT(*) OVER w = 7 AND SUM(daily_orders) OVER w >= 30
+        THEN ROUND(100.0 * SUM(daily_late_orders) OVER w / NULLIF(SUM(daily_orders) OVER w, 0), 2)
+    END AS rolling_7d_late_rate_pct,
     ROUND(SUM(daily_orders) OVER w / 7.0, 1) AS rolling_7d_avg_daily_orders
 FROM daily_filled
 WINDOW w AS (ORDER BY order_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)
@@ -63,7 +74,9 @@ ORDER BY order_date;
 
 
 -- Weekly table with WoW deltas via LAG().
--- days_covered < 7 flags partial weeks at the start/end of the dataset.
+-- days_covered < 7 flags partial weeks at the start/end of the dataset, and
+-- `wow_comparable` marks weeks where both this week and the previous week are
+-- full 7-day weeks with >= 100 orders; WoW deltas are NULL otherwise.
 -- @export: 04_weekly_sla_wow.csv
 WITH bounds AS (
     SELECT
@@ -96,6 +109,21 @@ weekly_rates AS (
         weekly_late_orders,
         CAST(weekly_late_orders AS DOUBLE) / NULLIF(weekly_orders, 0) AS late_rate
     FROM weekly
+),
+weekly_lags AS (
+    SELECT
+        w.*,
+        LAG(w.late_rate) OVER (ORDER BY w.week_start) AS prev_late_rate,
+        LAG(w.weekly_orders) OVER (ORDER BY w.week_start) AS prev_weekly_orders,
+        LAG(w.days_with_data) OVER (ORDER BY w.week_start) AS prev_days_with_data,
+        -- WoW deltas are suppressed unless BOTH weeks are full 7-day weeks and
+        -- the prior week has at least 100 orders (real-data fix: the launch
+        -- weeks of Sep-Dec 2016 hold 1-73 orders and LAG() over them produced
+        -- +22,600% growth / -99pp swings that are pure small-base noise).
+        (w.days_with_data = 7
+         AND LAG(w.days_with_data) OVER (ORDER BY w.week_start) = 7
+         AND LAG(w.weekly_orders) OVER (ORDER BY w.week_start) >= 100) AS wow_comparable
+    FROM weekly_rates w
 )
 SELECT
     w.week_start,
@@ -104,12 +132,15 @@ SELECT
     w.weekly_orders,
     w.weekly_late_orders,
     ROUND(100.0 * w.late_rate, 2) AS weekly_late_rate_pct,
-    ROUND(100.0 * (w.late_rate - LAG(w.late_rate) OVER (ORDER BY w.week_start)), 2) AS wow_late_rate_delta_pp,
-    ROUND(100.0 * (w.weekly_orders - LAG(w.weekly_orders) OVER (ORDER BY w.week_start))
-          / NULLIF(LAG(w.weekly_orders) OVER (ORDER BY w.week_start), 0), 2) AS wow_orders_growth_pct,
+    w.wow_comparable,
+    CASE WHEN w.wow_comparable
+         THEN ROUND(100.0 * (w.late_rate - w.prev_late_rate), 2) END AS wow_late_rate_delta_pp,
+    CASE WHEN w.wow_comparable
+         THEN ROUND(100.0 * (w.weekly_orders - w.prev_weekly_orders)
+                    / NULLIF(w.prev_weekly_orders, 0), 2) END AS wow_orders_growth_pct,
     ROUND(100.0 * AVG(w.late_rate) OVER (
               ORDER BY w.week_start ROWS BETWEEN 3 PRECEDING AND CURRENT ROW), 2) AS rolling_4w_late_rate_pct
-FROM weekly_rates w
+FROM weekly_lags w
 CROSS JOIN bounds b
 ORDER BY w.week_start;
 

@@ -1,0 +1,6 @@
+view_name,row_count,distinct_keys,grain_ok
+v_geo_zip,19015,19015,true
+v_order_items_agg,98666,98666,true
+v_order_payments_agg,99440,99440,true
+v_order_reviews_latest,98673,98673,true
+v_delivered_orders,95082,95082,true
